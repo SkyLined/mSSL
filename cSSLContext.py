@@ -254,11 +254,13 @@ class cSSLContext(object):
       # This has not been tested!
       fShowDebugOutput("Certificate exception while performing SSL/TLS handshake: %s" % repr(oException));
       dxDetails["oException"] = oException;
+      oPythonSSLSocket.close();
       raise cSSLInvalidHostForCertificateException(
         "The server reported an incorrect domain name for the secure connection",
         dxDetails = dxDetails,
       );
     except (socket.timeout, TimeoutError):
+      oPythonSSLSocket.close();
       raise cSSLSecureTimeoutException(
         "Timeout before socket could be secured.",
         dxDetails = dxDetails,
