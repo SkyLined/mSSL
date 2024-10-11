@@ -244,6 +244,7 @@ class cSSLContext(object):
         "Timeout before socket could be secured.",
         dxDetails = dxDetails,
       );
+    assert oPythonSSLSocket, "SSLContext.wrap_socket(...) returned None!?";
     fShowDebugOutput("Performing handshake...");
     try:
       oPythonSSLSocket.do_handshake();
