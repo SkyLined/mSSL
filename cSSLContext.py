@@ -355,23 +355,6 @@ class cSSLContext(object):
           "Could not perform SSL/TLS handshake for reasons that aren't handled yet.",
           dxDetails = dxDetails,
         );
-      dxDetails["oException"] = oException;
-      raise cSSLSecureHandshakeException(
-        "Could not perform SSL handshake.",
-        dxDetails = dxDetails,
-      );
-    finally:
-      # For all excptions, try to get the peer certificate for context:
-      try:
-        dxPeerCertificate = oPythonSSLSocket.getpeercert();
-      except ValueError:
-        pass;
-      else:
-        dxDetails["dxPeerCertificate"] = dxPeerCertificate;
-        if gbDebugOutput:
-          print("==== CERTIFICATE ====");
-          for sName in dir(dxPeerCertificate):
-            print("%s: %s" % (sName, repr(dxPeerCertificate[sName])));
     fShowDebugOutput("Connection secured.");
     return oPythonSSLSocket;
   
