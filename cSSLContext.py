@@ -233,7 +233,7 @@ class cSSLContext(object):
         do_handshake_on_connect = False,
       );
     except ssl.SSLError as oException:
-      fShowDebugOutput("Exception while wrapping socket in SSL: %s" % repr(oException));
+      fShowDebugOutput("Exception while wrapping socket in SSL/TLS: %s" % repr(oException));
       dxDetails["oException"] = oException;
       raise cSSLWrapSocketException(
         "Could not create secure socket.",
@@ -251,7 +251,7 @@ class cSSLContext(object):
       # We may need to check oException.verify_code to find out what caused the error
       # because this exception may cover other issues besides incorrect hosts.
       # This has not been tested!
-      fShowDebugOutput("Certificate exception while performing SSL handshake: %s" % repr(oException));
+      fShowDebugOutput("Certificate exception while performing SSL/TLS handshake: %s" % repr(oException));
       dxDetails["oException"] = oException;
       raise cSSLInvalidHostForCertificateException(
         "The server reported an incorrect domain name for the secure connection",
@@ -263,7 +263,7 @@ class cSSLContext(object):
         dxDetails = dxDetails,
       );
     except ssl.SSLError as oException:
-      fShowDebugOutput("Exception while performing SSL handshake: %s" % repr(oException));
+      fShowDebugOutput("Exception while performing SSL/TLS handshake: %s" % repr(oException));
       if gbDebugOutput:
         print("==== EXCEPTION ====");
         for sName in dir(oException):
