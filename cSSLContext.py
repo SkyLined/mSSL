@@ -277,7 +277,24 @@ class cSSLContext(object):
             continue;
           print("%s: %s" % (sName, repr(xValue)));
         print("========");
-      if oException.args[1].find("ALERT_UNKNOWN_CA") != -1 or oException.args[1].find("invalid CA certificate") != -1:
+      # For all exceptions, try to get the peer certificate for context:
+      try:
+        dxPeerCertificate = oPythonSSLSocket.getpeercert();
+      except ValueError:
+        pass;
+      else:
+        dxDetails["dxPeerCertificate"] = dxPeerCertificate;
+        if gbDebugOutput:
+          print("==== CERTIFICATE ====");
+          for sName in dir(dxPeerCertificate):
+            print("%s: %s" % (sName, repr(dxPeerCertificate[sName])));
+      oPythonSSLSocket.close();
+      if oException.reason == "WRONG_VERSION_NUMBER":
+        raise cSSLSecureHandshakeException(
+          "The server reported a wrong SSL version number; it may not support SSL/TLS.",
+          dxDetails = dxDetails,
+        );
+      elif oException.args[1].find("ALERT_UNKNOWN_CA") != -1 or oException.args[1].find("invalid CA certificate") != -1:
         raise cSSLUnknownCertificateAuthorityException(
           "The remote host is using a certificate signed by an unknown Certificate Authority%s" % (
             " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
