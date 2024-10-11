@@ -276,7 +276,6 @@ class cSSLContext(object):
           except:
             continue;
           print("%s: %s" % (sName, repr(xValue)));
-      if gbDebugOutput:
         print("========");
       if oException.args[1].find("ALERT_UNKNOWN_CA") != -1 or oException.args[1].find("invalid CA certificate") != -1:
         raise cSSLUnknownCertificateAuthorityException(
