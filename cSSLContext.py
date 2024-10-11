@@ -344,8 +344,15 @@ class cSSLContext(object):
             ),
             dxDetails = dxDetails,
           );
-        raise cSSLInvalidCertificateException(
-          "The remote host provided an invalid certificate",
+        else:
+          raise cSSLInvalidCertificateException(
+            "The remote host provided an invalid certificate",
+            dxDetails = dxDetails,
+          );
+      else:
+        dxDetails["oException"] = oException;
+        raise cSSLSecureHandshakeException(
+          "Could not perform SSL/TLS handshake for reasons that aren't handled yet.",
           dxDetails = dxDetails,
         );
       dxDetails["oException"] = oException;
