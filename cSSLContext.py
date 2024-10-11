@@ -309,35 +309,35 @@ class cSSLContext(object):
             ),
             dxDetails = dxDetails,
           );
-        if oException.verify_code == 10:
+        elif oException.verify_code == 10:
           raise cSSLInvalidCertificateExpiredException(
             "The remote host provided a certificate that is expired%s" % (
               " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
             ),
             dxDetails = dxDetails,
           );
-        if oException.verify_code == 18:
+        elif oException.verify_code == 18:
           raise cSSLInvalidSelfSignedCertificateException(
             "The remote host provided a self-signed certificate%s" % (
               " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
             ),
             dxDetails = dxDetails,
           );
-        if oException.verify_code == 19:
+        elif oException.verify_code == 19:
           raise cSSLInvalidSelfSignedCertificateInChainException(
             "The remote host provided a self-signed certificate in the certificate chain%s" % (
               " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
             ),
             dxDetails = dxDetails,
           );
-        if oException.verify_code == 20:
+        elif oException.verify_code == 20:
           raise cSSLInvalidCertificateChainException(
             "The remote host provided a certificate with an invalid certificate chain%s" % (
               " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
             ),
             dxDetails = dxDetails,
           );
-        if oException.verify_code == 62:
+        elif oException.verify_code == 62:
           raise cSSLInvalidHostForCertificateException(
             "The remote host provided a certificate that is not valid%s" % (
               " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
