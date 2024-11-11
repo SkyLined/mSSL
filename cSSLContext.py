@@ -25,6 +25,9 @@ from .mExceptions import \
     cSSLUnknownCertificateAuthorityException, \
     cSSLWrapSocketException;
 
+from .fasGetCertificateSubjectNames import fasGetCertificateSubjectNames;
+from .fasGetCertificateChainIssuerNames import fasGetCertificateChainIssuerNames;
+
 gbDebugOutput = False;
 
 class cSSLContext(object):
@@ -248,25 +251,29 @@ class cSSLContext(object):
     fShowDebugOutput("Performing handshake...");
     try:
       oPythonSSLSocket.do_handshake();
-    except ssl.CertificateError as oException:
-      # We may need to check oException.verify_code to find out what caused the error
-      # because this exception may cover other issues besides incorrect hosts.
-      # This has not been tested!
-      fShowDebugOutput("Certificate exception while performing SSL/TLS handshake: %s" % repr(oException));
-      dxDetails["oException"] = oException;
-      oPythonSSLSocket.close();
-      raise cSSLInvalidHostForCertificateException(
-        "The server reported an incorrect domain name for the secure connection",
-        dxDetails = dxDetails,
-      );
     except (socket.timeout, TimeoutError):
       oPythonSSLSocket.close();
       raise cSSLSecureTimeoutException(
         "Timeout before socket could be secured.",
         dxDetails = dxDetails,
       );
-    except ssl.SSLError as oException:
+    except (ConnectionRefusedError, ssl.SSLError) as oException:
       fShowDebugOutput("Exception while performing SSL/TLS handshake: %s" % repr(oException));
+      dxDetails["oException"] = oException;
+      try:
+        dxDetails["dxPeerCertificate"] = oPythonSSLSocket.getpeercert();
+      except ValueError:
+        pass;
+      if oSelf.bClientSide:
+        dxDetails["sPeerPEMCertificate"] = ssl.get_server_certificate(oPythonSSLSocket.getpeername());
+      if hasattr(oPythonSSLSocket, "_sslobj"):
+#        print("Verified: %s" % repr(oPythonSSLSocket._sslobj.get_verified_chain()));
+#        print("Unverified: %s" % repr(oPythonSSLSocket._sslobj.get_unverified_chain()));
+        aoCertificatesInChain = oPythonSSLSocket._sslobj.get_unverified_chain();
+        if aoCertificatesInChain:
+          adxCertificatesInChain = [oCertificate.get_info() for oCertificate in aoCertificatesInChain];
+          dxDetails["asCertificateSubjectNames"] = fasGetCertificateSubjectNames(adxCertificatesInChain);
+          dxDetails["asCertificateIssuerNames"] = fasGetCertificateChainIssuerNames(adxCertificatesInChain);
       if gbDebugOutput:
         print("==== EXCEPTION ====");
         for sName in dir(oException):
@@ -276,25 +283,33 @@ class cSSLContext(object):
           except:
             continue;
           print("%s: %s" % (sName, repr(xValue)));
+        print("==== CERTIFICATE ====");
+        if dxDetails.get("dxPeerCertificate"):
+          for sName in dir(dxDetails["dxPeerCertificate"]):
+            print("%s: %s" % (sName, repr(dxDetails["dxPeerCertificate"][sName])));
+        if dxDetails.get("asCertificateIssuerNames"):
+          print("Issuers: %s" % ", ".join(dxDetails.get("asCertificateIssuerNames")));
+        if dxDetails.get("sPeerPEMCertificate"):
+          print("-- PEM certificate ---");
+          print(dxDetails["sPeerPEMCertificate"]);
         print("========");
-      # For all exceptions, try to get the peer certificate for context:
-      try:
-        dxPeerCertificate = oPythonSSLSocket.getpeercert();
-      except ValueError:
-        pass;
-      else:
-        dxDetails["dxPeerCertificate"] = dxPeerCertificate;
-        if gbDebugOutput:
-          print("==== CERTIFICATE ====");
-          for sName in dir(dxPeerCertificate):
-            print("%s: %s" % (sName, repr(dxPeerCertificate[sName])));
       oPythonSSLSocket.close();
-      if oException.reason == "WRONG_VERSION_NUMBER":
+      if isinstance(oException, ConnectionRefusedError):
         raise cSSLSecureHandshakeException(
-          "The server reported a wrong SSL version number; it may not support SSL/TLS.",
+          "The remote host disconnected during the secure handshake.",
+          dxDetails = dxDetails,
+        );
+      elif oException.reason == "WRONG_VERSION_NUMBER":
+        raise cSSLSecureHandshakeException(
+          "The remote host reported a wrong SSL version number; it may not support SSL/TLS.",
           dxDetails = dxDetails,
         );
       elif oException.args[1].find("ALERT_UNKNOWN_CA") != -1 or oException.args[1].find("invalid CA certificate") != -1:
+        if oSelf.bServerSide and not bCheckHost:
+          raise cSSLSecureHandshakeException(
+            "The remote host refused our certificate.",
+            dxDetails = dxDetails,
+          );
         raise cSSLUnknownCertificateAuthorityException(
           "The remote host is using a certificate signed by an unknown Certificate Authority%s" % (
             " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",

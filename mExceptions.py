@@ -28,19 +28,19 @@ class cSSLIncompleteCertificateChainException(cSSLException):
 class cSSLInvalidCertificateException(cSSLException):
   pass; # The provided certificate is invalid (no further details about the reason for this unfortunately)
 
-class cSSLInvalidCertificateChainException(cSSLInvalidCertificateException):
+class cSSLInvalidCertificateChainException(cSSLException):
   pass; # The provided certificate is invalid because it does not have a complete trust-chain.
-class cSSLInvalidCertificateExpiredException(cSSLInvalidCertificateException):
+class cSSLInvalidCertificateExpiredException(cSSLException):
   pass; # The provided certificate is invalid because it has expired.
-class cSSLInvalidCertificateRevocationListException(cSSLInvalidCertificateException):
+class cSSLInvalidCertificateRevocationListException(cSSLException):
   pass; # The provided certificate is invalid because it has an invalid certificate revocation list.
-class cSSLInvalidCertificateRevocationListNotAvailableException(cSSLInvalidCertificateRevocationListException):
+class cSSLInvalidCertificateRevocationListNotAvailableException(cSSLException):
   pass; # The provided certificate is invalid because it's certificate revocation list is not available.
-class cSSLInvalidHostForCertificateException(cSSLInvalidCertificateException):
+class cSSLInvalidHostForCertificateException(cSSLException):
   pass; # The provided certificate is invalid because it does not apply to the remote Host used in the connection
-class cSSLInvalidSelfSignedCertificateException(cSSLInvalidCertificateException):
+class cSSLInvalidSelfSignedCertificateException(cSSLException):
   pass; # The provided certificate is invalid because it is self-signed.
-class cSSLInvalidSelfSignedCertificateInChainException(cSSLInvalidSelfSignedCertificateException):
+class cSSLInvalidSelfSignedCertificateInChainException(cSSLException):
   pass; # The provided certificate is invalid because it has a self-signed certificate in its trust-chain.
 
 class cSSLSecureHandshakeException(cSSLException):
