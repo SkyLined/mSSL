@@ -264,11 +264,21 @@ class cSSLContext(object):
         dxDetails["dxPeerCertificate"] = oPythonSSLSocket.getpeercert();
       except ValueError:
         pass;
-      if oSelf.bClientSide:
-        dxDetails["sPeerPEMCertificate"] = ssl.get_server_certificate(oPythonSSLSocket.getpeername());
+####
+# ssl.get_server_certificate makes a new connection, which is a side-effect I want to avoid.
+#      if oSelf.bClientSide:
+#        try:
+#          dxDetails["sPeerPEMCertificate"] = ssl.get_server_certificate(oPythonSSLSocket.getpeername());
+#        except ConnectionRefusedError:
+#          pass;
+####
       if hasattr(oPythonSSLSocket, "_sslobj"):
+####
+# This is undocumented, so I don't know what is what. A bit of experimentation suggests
+# the unverified chain has all certs while the verified chain has a subset.
 #        print("Verified: %s" % repr(oPythonSSLSocket._sslobj.get_verified_chain()));
 #        print("Unverified: %s" % repr(oPythonSSLSocket._sslobj.get_unverified_chain()));
+####
         aoCertificatesInChain = oPythonSSLSocket._sslobj.get_unverified_chain();
         if aoCertificatesInChain:
           adxCertificatesInChain = [oCertificate.get_info() for oCertificate in aoCertificatesInChain];
@@ -289,9 +299,12 @@ class cSSLContext(object):
             print("%s: %s" % (sName, repr(dxDetails["dxPeerCertificate"][sName])));
         if dxDetails.get("asCertificateIssuerNames"):
           print("Issuers: %s" % ", ".join(dxDetails.get("asCertificateIssuerNames")));
-        if dxDetails.get("sPeerPEMCertificate"):
-          print("-- PEM certificate ---");
-          print(dxDetails["sPeerPEMCertificate"]);
+####
+# This has been disabled above, so don't bother.
+#        if dxDetails.get("sPeerPEMCertificate"):
+#          print("-- PEM certificate ---");
+#          print(dxDetails["sPeerPEMCertificate"]);
+####
         print("========");
       oPythonSSLSocket.close();
       if isinstance(oException, ConnectionRefusedError):
