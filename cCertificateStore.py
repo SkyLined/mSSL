@@ -79,9 +79,9 @@ class cCertificateStore(object):
     return oSSLContext;
   
   @ShowDebugOutput
-  def foGetClientsideSSLContextWithoutVerification(oSelf):
+  def foGetClientsideSSLContextWithoutVerificationForHost(oSelf, sbHost):
     if oSelf.__o0SSLContextForClientWithoutVerification is None:
-      oSelf.__o0SSLContextForClientWithoutVerification = cSSLContext.foForClientWithoutVerification();
+      oSelf.__o0SSLContextForClientWithoutVerification = cSSLContext.foForClientWithHostWithoutVerification(sbHost);
     return oSelf.__o0SSLContextForClientWithoutVerification;
     
   @ShowDebugOutput

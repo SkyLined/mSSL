@@ -43,13 +43,13 @@ class cSSLContext(object):
       "sCertificateFilePath": (sCertificateFilePath, str),
     });
     # Server side with everything in one file
-    oPythonSSLContextWithoutCheckHost = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH);
+    oPythonSSLContextWithoutCheckHost = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);
     try:
       oPythonSSLContextWithoutCheckHost.load_cert_chain(certfile = sCertificateFilePath);
     except FileNotFoundError as oException:
       raise FileNotFoundError(oException.args[0], "Certificate file %s not found!" % (repr(sCertificateFilePath),), *oException.args[2:]);
     return cClass(
-      sb0Host = sbHost,
+      sbHost = sbHost,
       o0PythonSSLContextWithCheckHost = None,
       oPythonSSLContextWithoutCheckHost = oPythonSSLContextWithoutCheckHost,
       bServerSide = True,
@@ -67,7 +67,7 @@ class cSSLContext(object):
       "sCertificateFilePath": (sCertificateFilePath, str),
     });
     # Server side with certificate and private key in separate files
-    oPythonSSLContextWithoutCheckHost = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH);
+    oPythonSSLContextWithoutCheckHost = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);
     try:
       oPythonSSLContextWithoutCheckHost.load_cert_chain(keyfile = sKeyFilePath, certfile = sCertificateFilePath);
     except FileNotFoundError as oException:
@@ -86,7 +86,7 @@ class cSSLContext(object):
           (sKeyFilePath, sCertificateFilePath, oException.message);
       raise;
     return cClass(
-      sb0Host = sbHost,
+      sbHost = sbHost,
       o0PythonSSLContextWithCheckHost = None,
       oPythonSSLContextWithoutCheckHost = oPythonSSLContextWithoutCheckHost,
       bServerSide = True,
@@ -102,13 +102,17 @@ class cSSLContext(object):
       "sCertificateFilePath": (sCertificateFilePath, str),
     });
     # Client side with key pinning
+    oPythonSSLContextWithCheckHost = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT);
+    oPythonSSLContextWithCheckHost.check_hostname = True;
+    oPythonSSLContextWithoutCheckHost = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT);
+    oPythonSSLContextWithoutCheckHost.check_hostname = False;
     try:
-      oPythonSSLContextWithCheckHost = ssl.create_default_context(cafile = sCertificateFilePath);
-      oPythonSSLContextWithoutCheckHost = ssl.create_default_context(cafile = sCertificateFilePath);
+      oPythonSSLContextWithCheckHost.load_verify_locations(cafile = sCertificateFilePath);
+      oPythonSSLContextWithoutCheckHost.load_verify_locations(cafile = sCertificateFilePath);
     except FileNotFoundError as oException:
       raise FileNotFoundError(oException.args[0], "Certificate file %s not found!" % (repr(sCertificateFilePath),), *oException.args[2:]);
     return cClass(
-      sb0Host = sbHost,
+      sbHost = sbHost,
       o0PythonSSLContextWithCheckHost = oPythonSSLContextWithCheckHost,
       oPythonSSLContextWithoutCheckHost = oPythonSSLContextWithoutCheckHost,
       bServerSide = False,
@@ -122,26 +126,33 @@ class cSSLContext(object):
       "sbHost": (sbHost, bytes),
     });
     # Client side
-    oPythonSSLContextWithCheckHost = ssl.create_default_context();
-    oPythonSSLContextWithoutCheckHost = ssl.create_default_context();
+    oPythonSSLContextWithCheckHost = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT);
     oPythonSSLContextWithCheckHost.check_hostname = True;
+    oPythonSSLContextWithCheckHost.load_default_certs();
+    
+    oPythonSSLContextWithoutCheckHost = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT);
     oPythonSSLContextWithoutCheckHost.check_hostname = False;
-    for oPythonSSLContext in (oPythonSSLContextWithCheckHost, oPythonSSLContextWithoutCheckHost):
-      oPythonSSLContext.load_default_certs();
+    oPythonSSLContextWithoutCheckHost.load_default_certs();
     return cClass(
-      sb0Host = sbHost,
+      sbHost = sbHost,
       o0PythonSSLContextWithCheckHost = oPythonSSLContextWithCheckHost,
       oPythonSSLContextWithoutCheckHost = oPythonSSLContextWithoutCheckHost,
       bServerSide = False,
     );
   
   @classmethod
-  def foForClientWithoutVerification(cClass):
+  def foForClientWithHostWithoutVerification(cClass,
+    sbHost,
+  ):
+    fAssertTypes({
+      "sbHost": (sbHost, bytes),
+    });
     # Client side
     oPythonSSLContextWithoutCheckHost = ssl._create_unverified_context();
     oPythonSSLContextWithoutCheckHost.check_hostname = False;
+    oPythonSSLContextWithoutCheckHost.load_default_certs();
     return cClass(
-      sb0Host = None,
+      sbHost = sbHost,
       o0PythonSSLContextWithCheckHost = None,
       oPythonSSLContextWithoutCheckHost = oPythonSSLContextWithoutCheckHost,
       bServerSide = False,
@@ -151,18 +162,18 @@ class cSSLContext(object):
   @ShowDebugOutput
   def __init__(oSelf,
     *,
-    sb0Host,
+    sbHost,
     o0PythonSSLContextWithCheckHost,
     oPythonSSLContextWithoutCheckHost,
     bServerSide = False,
     bUnverified = False,
   ):
     fAssertTypes({
-      "sb0Host": (sb0Host, bytes, None),
+      "sbHost": (sbHost, bytes),
       "bServerSide": (bServerSide, bool),
       "bUnverified": (bServerSide, bool),
     });
-    oSelf.__sb0Host = sb0Host;
+    oSelf.__sbHost = sbHost;
     oSelf.__o0PythonSSLContextWithCheckHost = o0PythonSSLContextWithCheckHost;
     oSelf.__oPythonSSLContextWithoutCheckHost = oPythonSSLContextWithoutCheckHost;
     oSelf.__s0RootCertificateFilePath = None;
@@ -178,8 +189,8 @@ class cSSLContext(object):
     return not oSelf.__bServerSide;
   
   @property
-  def sb0Host(oSelf):
-    return oSelf.__sb0Host;
+  def sbHost(oSelf):
+    return oSelf.__sbHost;
   
   def fAddCertificateAuthority(oSelf,
     oCertificateAuthority,
@@ -232,7 +243,7 @@ class cSSLContext(object):
       oPythonSSLSocket = oPythonSSLContext.wrap_socket(
         sock = oPythonSocket,
         server_side = oSelf.bServerSide,
-        server_hostname = None if oSelf.bServerSide else oSelf.sb0Host,
+        server_hostname = None if oSelf.bServerSide else oSelf.sbHost,
         do_handshake_on_connect = False,
       );
     except ssl.SSLError as oException:
@@ -247,7 +258,8 @@ class cSSLContext(object):
         "Timeout before socket could be secured.",
         dxDetails = dxDetails,
       );
-    assert oPythonSSLSocket, "SSLContext.wrap_socket(...) returned None!?";
+    assert oPythonSSLSocket, \
+        "SSLContext.wrap_socket(...) returned None!?";
     fShowDebugOutput("Performing handshake...");
     try:
       oPythonSSLSocket.do_handshake();
@@ -260,6 +272,18 @@ class cSSLContext(object):
     except (ConnectionRefusedError, ssl.SSLError) as oException:
       fShowDebugOutput("Exception while performing SSL/TLS handshake: %s" % repr(oException));
       dxDetails["oException"] = oException;
+      if gbDebugOutput:
+        print("\n╔═══ SSL HANDSHAKE EXCEPTION ═══");
+        print("╠═Exception: %s" % repr(oException));
+        asDisplayedPropertyNames = [sName for sName in dir(oException) if not sName.startswith("__")];
+        for sName in asDisplayedPropertyNames:
+          sPrefix = "└" if sName == asDisplayedPropertyNames[-1] else "├";
+          try:
+            xValue = getattr(oException, sName);
+          except Exception as oGetPropertyException:
+            print("║ %s─ %-10s *CANNOT ACCESS*: %s" % (sPrefix, sName + ":", repr(oGetPropertyException)));
+          else:
+            print("║ %s─ %-10s %s" % (sPrefix, sName + ":", repr(xValue)));
       try:
         dxDetails["dxPeerCertificate"] = oPythonSSLSocket.getpeercert();
       except ValueError:
@@ -279,33 +303,45 @@ class cSSLContext(object):
 #        print("Verified: %s" % repr(oPythonSSLSocket._sslobj.get_verified_chain()));
 #        print("Unverified: %s" % repr(oPythonSSLSocket._sslobj.get_unverified_chain()));
 ####
+        if gbDebugOutput:
+          print("╠═oPythonSSLSocket._sslobj: %s" % repr(oException));
+          asDisplayedPropertyNames = [sName for sName in dir(oPythonSSLSocket._sslobj) if not sName.startswith("__")];
+          for sName in asDisplayedPropertyNames:
+            sPrefix = "└" if sName == asDisplayedPropertyNames[-1] else "├";
+            try:
+              xValue = getattr(oPythonSSLSocket._sslobj, sName);
+            except Exception as oGetPropertyException:
+              print("║ %s─ %-16s *EXCEPTION* %s" % (sPrefix, sName + ":", repr(oGetPropertyException)));
+            else:
+              if not callable(xValue):
+                print("║ %s─ %-16s %s" % (sPrefix, sName + ":", repr(xValue)));
+              else:
+                try:
+                  xReturnValue = xValue();
+                except Exception as oCallMethodException:
+                  print("║ %s─ %-16s *EXCEPTION* %s" % (sPrefix, sName + "():", repr(oCallMethodException)));
+                else:
+                  print("║ %s─ %-16s %s" % (sPrefix, sName + "():", repr(xReturnValue)));
         aoCertificatesInChain = oPythonSSLSocket._sslobj.get_unverified_chain();
         if aoCertificatesInChain:
           adxCertificatesInChain = [oCertificate.get_info() for oCertificate in aoCertificatesInChain];
           dxDetails["asCertificateSubjectNames"] = fasGetCertificateSubjectNames(adxCertificatesInChain);
           dxDetails["asCertificateIssuerNames"] = fasGetCertificateChainIssuerNames(adxCertificatesInChain);
-      if gbDebugOutput:
-        print("==== EXCEPTION ====");
-        for sName in dir(oException):
-          if sName.startswith("__"): continue;
-          try:
-            xValue = getattr(oException, sName);
-          except:
-            continue;
-          print("%s: %s" % (sName, repr(xValue)));
-        print("==== CERTIFICATE ====");
+        print("╠═Certificate chain");
+        print("║ Verified: %s" % repr(oPythonSSLSocket._sslobj.get_verified_chain()));
+        print("║ Unverified: %s" % repr(oPythonSSLSocket._sslobj.get_unverified_chain()));
         if dxDetails.get("dxPeerCertificate"):
           for sName in dir(dxDetails["dxPeerCertificate"]):
-            print("%s: %s" % (sName, repr(dxDetails["dxPeerCertificate"][sName])));
+            print("║ %s: %s" % (sName, repr(dxDetails["dxPeerCertificate"][sName])));
         if dxDetails.get("asCertificateIssuerNames"):
-          print("Issuers: %s" % ", ".join(dxDetails.get("asCertificateIssuerNames")));
+          print("║ Issuers: %s" % ", ".join(dxDetails.get("asCertificateIssuerNames")));
 ####
 # This has been disabled above, so don't bother.
 #        if dxDetails.get("sPeerPEMCertificate"):
 #          print("-- PEM certificate ---");
 #          print(dxDetails["sPeerPEMCertificate"]);
 ####
-        print("========");
+        print("╚════════");
       oPythonSSLSocket.close();
       if isinstance(oException, ConnectionRefusedError):
         raise cSSLSecureHandshakeException(
@@ -325,7 +361,7 @@ class cSSLContext(object):
           );
         raise cSSLUnknownCertificateAuthorityException(
           "The remote host is using a certificate signed by an unknown Certificate Authority%s" % (
-            " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
+            " for %s" % repr(oSelf.sbHost)[1:],
           ),
           dxDetails = dxDetails,
         );
@@ -333,52 +369,54 @@ class cSSLContext(object):
         if oException.verify_code == 3:
           raise cSSLInvalidCertificateRevocationListNotAvailableException(
             "The remote host provided a certificate with a revocation list that is not available%s" % (
-              " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
+              " for %s" % repr(oSelf.sbHost)[1:],
             ),
             dxDetails = dxDetails,
           );
         elif oException.verify_code == 10:
           raise cSSLInvalidCertificateExpiredException(
             "The remote host provided a certificate that is expired%s" % (
-              " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
+              " for %s" % repr(oSelf.sbHost)[1:],
             ),
             dxDetails = dxDetails,
           );
         elif oException.verify_code == 18:
           raise cSSLInvalidSelfSignedCertificateException(
             "The remote host provided a self-signed certificate%s" % (
-              " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
+              " for %s" % repr(oSelf.sbHost)[1:],
             ),
             dxDetails = dxDetails,
           );
         elif oException.verify_code == 19:
           raise cSSLInvalidSelfSignedCertificateInChainException(
             "The remote host provided a self-signed certificate in the certificate chain%s" % (
-              " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
+              " for %s" % repr(oSelf.sbHost)[1:],
             ),
             dxDetails = dxDetails,
           );
         elif oException.verify_code == 20:
           raise cSSLInvalidCertificateChainException(
             "The remote host provided a certificate with an invalid certificate chain%s" % (
-              " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
+              " for %s" % repr(oSelf.sbHost)[1:],
             ),
             dxDetails = dxDetails,
           );
         elif oException.verify_code == 62:
           raise cSSLInvalidHostForCertificateException(
             "The remote host provided a certificate that is not valid%s" % (
-              " for %s" % repr(oSelf.sb0Host)[1:] if oSelf.sb0Host else "",
+              " for %s" % repr(oSelf.sbHost)[1:],
             ),
             dxDetails = dxDetails,
           );
         else:
+          raise;
           raise cSSLInvalidCertificateException(
             "The remote host provided an invalid certificate",
             dxDetails = dxDetails,
           );
       else:
         dxDetails["oException"] = oException;
+        raise;
         raise cSSLSecureHandshakeException(
           "Could not perform SSL/TLS handshake for reasons that aren't handled yet.",
           dxDetails = dxDetails,
@@ -429,7 +467,7 @@ class cSSLContext(object):
     else:
       sNotes = "%d certificate authorities" % len(adxPythonCertificateInformation);
     return [s for s in [
-      ("host=%s" % str(oSelf.__sb0Host, "utf-8", "strict")) if oSelf.__sb0Host else "NO HOST",
+      "host=%s" % str(oSelf.__sbHost, "utf-8", "strict"),
       "%s side" % ("server" if oSelf.__bServerSide else "client"),
       "UNVERIFIED" if oSelf.__bUnverified else None,
       "root certificate file=%s" % oSelf.__s0RootCertificateFilePath if oSelf.__s0RootCertificateFilePath is not None else None,
