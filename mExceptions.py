@@ -49,20 +49,20 @@ class cSSLSecureHandshakeException(cSSLException):
 class cSSLCannotGetRemoteCertificateException(cSSLException):
   pass; # Cannot get the remote certificate
 
-acExceptions = [
-  cSSLException,
-  cSSLSecureTimeoutException,
-  cSSLWrapSocketException,
-  cSSLUnknownCertificateAuthorityException,
-  cSSLIncompleteCertificateChainException,
-  cSSLInvalidCertificateException,
-  cSSLInvalidCertificateChainException,
-  cSSLInvalidCertificateExpiredException,
-  cSSLInvalidCertificateRevocationListException,
-  cSSLInvalidCertificateRevocationListNotAvailableException,
-  cSSLInvalidHostForCertificateException,
-  cSSLInvalidSelfSignedCertificateException,
-  cSSLInvalidSelfSignedCertificateInChainException,
-  cSSLSecureHandshakeException,
-  cSSLCannotGetRemoteCertificateException,
+__all__ = [
+  "cSSLCannotGetRemoteCertificateException",
+  "cSSLException",
+  "cSSLIncompleteCertificateChainException",
+  "cSSLInvalidCertificateChainException",
+  "cSSLInvalidCertificateException",
+  "cSSLInvalidCertificateExpiredException",
+  "cSSLInvalidCertificateRevocationListException",
+  "cSSLInvalidCertificateRevocationListNotAvailableException",
+  "cSSLInvalidHostForCertificateException",
+  "cSSLInvalidSelfSignedCertificateException",
+  "cSSLInvalidSelfSignedCertificateInChainException",
+  "cSSLSecureHandshakeException",
+  "cSSLSecureTimeoutException",
+  "cSSLUnknownCertificateAuthorityException",
+  "cSSLWrapSocketException",
 ];

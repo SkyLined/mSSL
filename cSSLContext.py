@@ -8,23 +8,24 @@ except ModuleNotFoundError as oException:
   ShowDebugOutput = lambda fx: fx; # NOP
   fShowDebugOutput = lambda x, s0 = None: x; # NOP
 
-from mNotProvided import \
-    fAssertTypes, \
-    fxGetFirstProvidedValue, \
-    zNotProvided;
-from .mExceptions import \
-    cSSLInvalidCertificateChainException, \
-    cSSLInvalidCertificateException, \
-    cSSLInvalidCertificateExpiredException, \
-    cSSLInvalidCertificateRevocationListNotAvailableException, \
-    cSSLInvalidHostForCertificateException, \
-    cSSLInvalidSelfSignedCertificateException, \
-    cSSLInvalidSelfSignedCertificateInChainException, \
-    cSSLSecureHandshakeException, \
-    cSSLSecureTimeoutException, \
-    cSSLUnknownCertificateAuthorityException, \
-    cSSLWrapSocketException;
-
+from mNotProvided import (
+  fAssertTypes,
+  fxGetFirstProvidedValue,
+  zNotProvided,
+);
+from .mExceptions import (
+  cSSLInvalidCertificateChainException,
+  cSSLInvalidCertificateException,
+  cSSLInvalidCertificateExpiredException,
+  cSSLInvalidCertificateRevocationListNotAvailableException,
+  cSSLInvalidHostForCertificateException,
+  cSSLInvalidSelfSignedCertificateException,
+  cSSLInvalidSelfSignedCertificateInChainException,
+  cSSLSecureHandshakeException,
+  cSSLSecureTimeoutException,
+  cSSLUnknownCertificateAuthorityException,
+  cSSLWrapSocketException,
+);
 from .fasGetCertificateSubjectNames import fasGetCertificateSubjectNames;
 from .fasGetCertificateChainIssuerNames import fasGetCertificateChainIssuerNames;
 
@@ -480,7 +481,3 @@ class cSSLContext(object):
   
   def __str__(oSelf):
     return "%s#%X{%s}" % (oSelf.__class__.__name__, id(oSelf), ", ".join(oSelf.fasGetDetails()));
-
-from .mExceptions import acExceptions;
-for cException in acExceptions:
-  setattr(cSSLContext, cException.__name__, cException);
