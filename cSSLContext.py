@@ -231,10 +231,8 @@ class cSSLContext(object):
         dxDetails = dxDetails,
       );
     n0EndTime = time.time() + n0TimeoutInSeconds if n0TimeoutInSeconds else None;
-    bCheckHost = fxGetFirstProvidedValue(bzCheckHost, not oSelf.bServerSide);
+    bCheckHost = fxGetFirstProvidedValue(bzCheckHost, not oSelf.bServerSide and oSelf.__o0PythonSSLContextWithCheckHost is not None);
     if bCheckHost:
-      assert oSelf.__o0PythonSSLContextWithCheckHost, \
-          "Cannot check host when using %s" % oSelf;
       oPythonSSLContext = oSelf.__o0PythonSSLContextWithCheckHost;
     else:
       oPythonSSLContext = oSelf.__oPythonSSLContextWithoutCheckHost;
