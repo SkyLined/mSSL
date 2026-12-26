@@ -187,6 +187,8 @@ class cCertificateAuthority(object):
         "-key", sCAPrivateKeyFilePath,
         "-out", sCACertificateFilePath,
         "-config", oSelf.__fsCreateCAConfigFileIfNeededAndReturnPath(),
+        "-addext", "basicConstraints=critical,CA:TRUE",
+        "-addext", "keyUsage=critical,keyCertSign,cRLSign",
       );
       assert os.path.isfile(sCACertificateFilePath), \
           "OpenSSL failed to generate key file %s!" % repr(sCACertificateFilePath);

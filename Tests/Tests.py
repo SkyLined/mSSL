@@ -41,6 +41,8 @@ try:
   import os, sys;
   
   import mSSL;
+  from fTestCertificateAuthority import fTestCertificateAuthority;
+  fTestCertificateAuthority();
   
   bQuick = False;
   bFull = False;

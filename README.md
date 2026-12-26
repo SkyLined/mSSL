@@ -86,6 +86,10 @@ oCertificateAuthority
 Implements a Certificate Authority for generating certificates for any
 hostname/domain for use in SSL contexts.
 
+New root certificates include CA extensions required by strict TLS verification.
+Existing root certificates are not replaced; an affected root must be regenerated
+and reinstalled in clients' trust stores, and its server certificates regenerated.
+
 Example usage:
 ```
 import mSSL;
