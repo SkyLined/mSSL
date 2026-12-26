@@ -43,6 +43,8 @@ try:
   import mSSL;
   from fTestCertificateAuthority import fTestCertificateAuthority;
   fTestCertificateAuthority();
+  from fTestSSLContext import fTestSSLContext;
+  fTestSSLContext();
   
   bQuick = False;
   bFull = False;

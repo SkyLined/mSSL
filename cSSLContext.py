@@ -1,4 +1,4 @@
-import socket, ssl, time;
+import socket, ssl, threading, time;
 
 try: # mDebugOutput use is Optional
   from mDebugOutput import ShowDebugOutput, fShowDebugOutput;
@@ -30,6 +30,7 @@ from .fasGetCertificateSubjectNames import fasGetCertificateSubjectNames;
 from .fasGetCertificateChainIssuerNames import fasGetCertificateChainIssuerNames;
 
 gbDebugOutput = False;
+goDebugOutputLock = threading.Lock();
 
 class cSSLContext(object):
   n0DefaultSecureTimeoutInSeconds = 5;
@@ -271,76 +272,57 @@ class cSSLContext(object):
     except (ConnectionRefusedError, ssl.SSLError) as oException:
       fShowDebugOutput("Exception while performing SSL/TLS handshake: %s" % repr(oException));
       dxDetails["oException"] = oException;
-      if gbDebugOutput:
-        print("\n╔═══ SSL HANDSHAKE EXCEPTION ═══");
-        print("╠═Exception: %s" % repr(oException));
-        asDisplayedPropertyNames = [sName for sName in dir(oException) if not sName.startswith("__")];
-        for sName in asDisplayedPropertyNames:
-          sPrefix = "└" if sName == asDisplayedPropertyNames[-1] else "├";
-          try:
-            xValue = getattr(oException, sName);
-          except Exception as oGetPropertyException:
-            print("║ %s─ %-10s *CANNOT ACCESS*: %s" % (sPrefix, sName + ":", repr(oGetPropertyException)));
-          else:
-            print("║ %s─ %-10s %s" % (sPrefix, sName + ":", repr(xValue)));
       try:
         dxDetails["dxPeerCertificate"] = oPythonSSLSocket.getpeercert();
       except ValueError:
         pass;
-####
-# ssl.get_server_certificate makes a new connection, which is a side-effect I want to avoid.
-#      if oSelf.bClientSide:
-#        try:
-#          dxDetails["sPeerPEMCertificate"] = ssl.get_server_certificate(oPythonSSLSocket.getpeername());
-#        except ConnectionRefusedError:
-#          pass;
-####
       if hasattr(oPythonSSLSocket, "_sslobj"):
-####
-# This is undocumented, so I don't know what is what. A bit of experimentation suggests
-# the unverified chain has all certs while the verified chain has a subset.
-#        print("Verified: %s" % repr(oPythonSSLSocket._sslobj.get_verified_chain()));
-#        print("Unverified: %s" % repr(oPythonSSLSocket._sslobj.get_unverified_chain()));
-####
-        if gbDebugOutput:
-          print("╠═oPythonSSLSocket._sslobj: %s" % repr(oException));
-          asDisplayedPropertyNames = [sName for sName in dir(oPythonSSLSocket._sslobj) if not sName.startswith("__")];
-          for sName in asDisplayedPropertyNames:
-            sPrefix = "└" if sName == asDisplayedPropertyNames[-1] else "├";
-            try:
-              xValue = getattr(oPythonSSLSocket._sslobj, sName);
-            except Exception as oGetPropertyException:
-              print("║ %s─ %-16s *EXCEPTION* %s" % (sPrefix, sName + ":", repr(oGetPropertyException)));
-            else:
-              if not callable(xValue):
-                print("║ %s─ %-16s %s" % (sPrefix, sName + ":", repr(xValue)));
-              else:
-                try:
-                  xReturnValue = xValue();
-                except Exception as oCallMethodException:
-                  print("║ %s─ %-16s *EXCEPTION* %s" % (sPrefix, sName + "():", repr(oCallMethodException)));
-                else:
-                  print("║ %s─ %-16s %s" % (sPrefix, sName + "():", repr(xReturnValue)));
         aoCertificatesInChain = oPythonSSLSocket._sslobj.get_unverified_chain();
         if aoCertificatesInChain:
           adxCertificatesInChain = [oCertificate.get_info() for oCertificate in aoCertificatesInChain];
           dxDetails["asCertificateSubjectNames"] = fasGetCertificateSubjectNames(adxCertificatesInChain);
           dxDetails["asCertificateIssuerNames"] = fasGetCertificateChainIssuerNames(adxCertificatesInChain);
-        print("╠═Certificate chain");
-        print("║ Verified: %s" % repr(oPythonSSLSocket._sslobj.get_verified_chain()));
-        print("║ Unverified: %s" % repr(oPythonSSLSocket._sslobj.get_unverified_chain()));
-        if dxDetails.get("dxPeerCertificate"):
-          for sName in dir(dxDetails["dxPeerCertificate"]):
-            print("║ %s: %s" % (sName, repr(dxDetails["dxPeerCertificate"][sName])));
-        if dxDetails.get("asCertificateIssuerNames"):
-          print("║ Issuers: %s" % ", ".join(dxDetails.get("asCertificateIssuerNames")));
-####
-# This has been disabled above, so don't bother.
-#        if dxDetails.get("sPeerPEMCertificate"):
-#          print("-- PEM certificate ---");
-#          print(dxDetails["sPeerPEMCertificate"]);
-####
-        print("╚════════");
+      if gbDebugOutput:
+        with goDebugOutputLock:
+          print("\n╔═══ SSL HANDSHAKE EXCEPTION ═══");
+          print("╠═Exception: %s" % repr(oException));
+          asDisplayedPropertyNames = [sName for sName in dir(oException) if not sName.startswith("__")];
+          for sName in asDisplayedPropertyNames:
+            sPrefix = "└" if sName == asDisplayedPropertyNames[-1] else "├";
+            try:
+              xValue = getattr(oException, sName);
+            except Exception as oGetPropertyException:
+              print("║ %s─ %-10s *CANNOT ACCESS*: %s" % (sPrefix, sName + ":", repr(oGetPropertyException)));
+            else:
+              print("║ %s─ %-10s %s" % (sPrefix, sName + ":", repr(xValue)));
+          if hasattr(oPythonSSLSocket, "_sslobj"):
+            print("╠═oPythonSSLSocket._sslobj: %s" % repr(oException));
+            asDisplayedPropertyNames = [sName for sName in dir(oPythonSSLSocket._sslobj) if not sName.startswith("__")];
+            for sName in asDisplayedPropertyNames:
+              sPrefix = "└" if sName == asDisplayedPropertyNames[-1] else "├";
+              try:
+                xValue = getattr(oPythonSSLSocket._sslobj, sName);
+              except Exception as oGetPropertyException:
+                print("║ %s─ %-16s *EXCEPTION* %s" % (sPrefix, sName + ":", repr(oGetPropertyException)));
+              else:
+                if not callable(xValue):
+                  print("║ %s─ %-16s %s" % (sPrefix, sName + ":", repr(xValue)));
+                else:
+                  try:
+                    xReturnValue = xValue();
+                  except Exception as oCallMethodException:
+                    print("║ %s─ %-16s *EXCEPTION* %s" % (sPrefix, sName + "():", repr(oCallMethodException)));
+                  else:
+                    print("║ %s─ %-16s %s" % (sPrefix, sName + "():", repr(xReturnValue)));
+            print("╠═Certificate chain");
+            print("║ Verified: %s" % repr(oPythonSSLSocket._sslobj.get_verified_chain()));
+            print("║ Unverified: %s" % repr(oPythonSSLSocket._sslobj.get_unverified_chain()));
+            if dxDetails.get("dxPeerCertificate"):
+              for sName in dir(dxDetails["dxPeerCertificate"]):
+                print("║ %s: %s" % (sName, repr(dxDetails["dxPeerCertificate"][sName])));
+            if dxDetails.get("asCertificateIssuerNames"):
+              print("║ Issuers: %s" % ", ".join(dxDetails.get("asCertificateIssuerNames")));
+            print("╚════════");
       oPythonSSLSocket.close();
       if isinstance(oException, ConnectionRefusedError):
         raise cSSLSecureHandshakeException(
